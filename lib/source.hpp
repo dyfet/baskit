@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 David Sugar <>
+
+#pragma once
+
+#include "lines.hpp"
+#include "errors.hpp"
+#include <iostream>
+#include <fstream>
+#include <memory>
+#include <stack>
+
+namespace local {
+
+class source {
+public:
+    source() = delete;
+    source(const source&) = delete;
+    source(const std::string& filename, std::ifstream&& file) : path_(std::make_shared<std::string>(filename)),
+                                                                file_(std::move(file)) {}
+
+    auto path() const { return path_; }
+    auto count() const { return count_; }
+    auto is_open() const { return file_.is_open(); }
+
+    static void compile(const std::string& path) {
+        auto file = std::ifstream(path);
+        if (!file.is_open()) throw error(path + ": failed");
+
+        files.emplace(path, std::move(file));
+        while (!files.empty()) {
+            auto& top = files.top();
+            std::string text;
+            if (!std::getline(top.file_, text)) {
+                files.pop();
+                continue;
+            }
+            ++top.count_;
+            char *cp = text.data();
+            char quote = 0;
+            while (*cp) {
+                if (*cp == ';' && !quote) break;
+                if (*cp == '\n' || *cp == '\r') break;
+                if (isspace(*cp)) {
+                    ++cp;
+                    continue;
+                }
+                if (((*cp == '\'') || (*cp == '\"')) && !quote) {
+                    quote = *(cp++);
+                    continue;
+                }
+                if (*cp == quote) quote = 0;
+                if (!quote) *cp = char(tolower(*cp));
+                ++cp;
+            }
+            while (cp > text.c_str() && isspace(cp[-1]))
+                --cp;
+            if (cp == text.c_str()) continue;
+            *cp = 0;
+            text.resize(cp - text.c_str());
+
+            auto lp = std::make_shared<line>();
+            lp->file = top.path_;
+            lp->lnum = top.count_;
+            lp->parse(text);
+            if (lp->opcode.empty()) {
+                warn(*lp->file, lp->lnum, 0, "no opcode");
+                continue;
+            }
+            // if opcode.first() == '.') preproc
+            // if opcode.first() == '@' macro
+            lines.push_back(lp);
+        }
+    }
+
+private:
+    std::ifstream file_;
+    text_t path_;
+    unsigned count_{0};
+
+    inline static std::stack<source> files;
+
+    static void preproc(const line_t& line) {
+    }
+};
+
+using source_t = std::shared_ptr<source>;
+} // namespace local
