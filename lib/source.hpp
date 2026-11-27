@@ -11,7 +11,6 @@
 #include <stack>
 
 namespace local {
-
 class source {
 public:
     source() = delete;
@@ -32,6 +31,56 @@ private:
 };
 
 inline std::stack<source> files;
+inline bool verbose = false;
+
+enum class pp {
+    INCLUDE,
+    NOTE,
+};
+
+using preops_t = std::unordered_map<std::string, pp, string_hash, std::equal_to<>>;
+
+inline preops_t preops{
+{".include", pp::INCLUDE},
+{".inc", pp::INCLUDE},
+{".note", pp::NOTE},
+{".notice", pp::NOTE},
+};
+
+inline void preproc(const line_t& line) {
+    auto it = preops.find(line->opcode);
+    if (it == preops.end()) {
+        warn(*line->file, line->lnum, line->offset(line->opcode),
+        "unknown directive: " + std::string(line->opcode));
+        return;
+    }
+    switch (it->second) {
+    case pp::NOTE:
+        if (line->data.empty()) fatal(*line->file, line->lnum, line->offset(line->opcode), "note missing");
+        if (!line->label.empty()) warn(*line->file, line->lnum, 0, "label ignored");
+        if (!verbose) break;
+        std::cout << "notice: " << line->data << std::endl;
+        break;
+    case pp::INCLUDE: {
+        auto view = line->data;
+        if (view.empty()) fatal(*line->file, line->lnum, line->offset(line->opcode), "include missing");
+        if (!line->label.empty()) warn(*line->file, line->lnum, 0, "label ignored");
+        if ((view.front() == view.back()) && (view.front() == '\'' || view.front() == '\"')) {
+            view.remove_prefix(1);
+            view.remove_suffix(1);
+        }
+
+        auto path = std::string(view);
+        auto file = std::ifstream(path);
+        if (!file.is_open())
+            fatal(*line->file, line->lnum, line->offset(line->data),
+            "include failed: " + path);
+        files.emplace(path, std::move(file));
+    }
+    default:
+        break;
+    }
+}
 
 inline void compile(const std::string& path) {
     auto file = std::ifstream(path);
@@ -77,7 +126,10 @@ inline void compile(const std::string& path) {
             warn(*lp->file, lp->lnum, 0, "no opcode");
             continue;
         }
-        lines.push_back(lp);
+        if (lp->opcode[0] == '.')
+            preproc(lp);
+        else
+            lines.push_back(lp);
     }
 }
 

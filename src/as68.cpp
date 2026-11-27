@@ -9,7 +9,6 @@
 namespace {
 using namespace local;
 
-bool verbose = false;
 bool opt_exports = false;
 bool opt_debug = false;
 bool opt_hex = false;
