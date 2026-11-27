@@ -35,12 +35,22 @@ struct line {
     constexpr size_t offset(const char *cp) const { return cp - text.c_str(); }
     constexpr size_t offset(std::string_view str) const { return str.data() - text.data(); }
 
+    constexpr void put_word(size_t pos, uint16_t value, bool big_endian) {
+        if (big_endian) {
+            code[pos++] = value / 256;
+            code[pos++] = value % 256;
+        } else {
+            code[pos++] = value % 256;
+            code[pos++] = value / 256;
+        }
+    }
+
     constexpr void parse(const std::string& buf) {
         text = buf;
         const char *cp = text.c_str();
         const char *bp = cp;
         const char *op = cp;
-        while (isalnum(*cp))
+        while (is_symbol(*cp))
             ++cp;
         if (cp != bp) label = std::string_view(bp, cp - bp);
         if (*cp == ':') {
@@ -53,7 +63,7 @@ struct line {
             ++cp;
         bp = cp;
         if (*bp == '.' || *bp == '@') ++cp;
-        while (isalnum(*cp))
+        while (is_symbol(*cp))
             ++cp;
         if ((cp - bp) < 2) fatal(*file, lnum, bp - op, "misformed optcode");
         opcode = std::string_view(bp, cp - bp);
@@ -69,7 +79,6 @@ using line_t = std::shared_ptr<local::line>;
 
 inline std::list<line_t> lines;
 inline uint32_t pc, himem, max_addr, max_data;
-inline bool big_endian = true;
 
 inline uint32_t get_value(const line_t& line, std::string_view& text, uint32_t maxval = 0, bool bcd = false) {
     constexpr const char *hex = "0123456789abcdef";
@@ -77,23 +86,25 @@ inline uint32_t get_value(const line_t& line, std::string_view& text, uint32_t m
     if (text.empty()) fatal(*line->file, line->lnum, line->offset(text), "value emptyu");
     uint32_t value = 0;
     const char *cp = text.data();
+    auto size = text.size();
     if (*cp == '$') {
         ++cp;
-        if (!*cp) fatal(*line->file, line->lnum, line->offset(text), "missing hex: value");
-        while (*cp) {
+        --size;
+        if (!size) fatal(*line->file, line->lnum, line->offset(text), "missing hex: value");
+        while (size--) {
             const char *dig = strchr(hex, *(cp++));
             if (!dig) fatal(*line->file, line->lnum, line->offset(cp), "malformed hex: " + std::string(text));
             value *= 16;
             value += (dig - hex);
         }
     } else {
-        while (*cp) {
+        while (size--) {
             if (!isdigit(*cp)) fatal(*line->file, line->lnum, line->offset(cp), "malformed value: " + std::string(text));
             if (bcd)
                 value *= 16;
             else
                 value *= 10;
-            value += *(cp++);
+            value += *(cp++) - '0';
         }
     }
     if (maxval && value > maxval) warn(*line->file, line->lnum, line->offset(text), "too large: " + std::string(text));

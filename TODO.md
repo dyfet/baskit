@@ -1,11 +1,3 @@
-# More directives
-
-Things like ds, db, etc.
-
-# Pass 2
-
-Second pass symbol resolution and final code generation.
-
 # preprocessor .Include and .import
 
 Ore-processor directives to include and compose source files

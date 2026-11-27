@@ -32,30 +32,31 @@ using sizespec_t = std::unordered_map<am, size_t>;
 using addrmodes = std::unordered_map<am, uint16_t>;
 using cpuspec_t = std::unordered_map<std::string, addrmodes, string_hash, std::equal_to<>>;
 using opmodes_t = std::pair<const addrmodes *, const addrmodes *>;
+using variant_t = std::unordered_map<std::string, cpuspec_t *>;
 
 struct address_t {
     std::string_view expr;
-    am mode;
+    am mode{am::invalid};
 };
 
 inline cpuspec_t no_opcodes;
 inline addrmodes no_address;
 
-inline opmodes_t get_opcodes(const std::string_view& opcode, const cpuspec_t& spec, const cpuspec_t& extra = no_opcodes) {
+inline opmodes_t get_opcodes(const std::string_view& opcode, const cpuspec_t& spec, const cpuspec_t *extra = &no_opcodes) {
     opmodes_t modes{&no_address, &no_address};
     if (auto it = spec.find(opcode); it != spec.end())
         modes.first = &it->second;
-    if (auto it = extra.find(opcode); it != extra.end())
+    if (auto it = extra->find(opcode); it != extra->end())
         modes.second = &it->second;
     return modes;
 }
 
-inline bool is_opcodes(const opmodes_t& ops) {
-    return !ops.first->empty() || !ops.second->empty();
+inline bool is_opcodes(const opmodes_t& modes) {
+    return !modes.first->empty() || !modes.second->empty();
 }
 
-inline bool is_mode(const opmodes_t& ops, am mode) {
-    return ops.first->contains(mode) || ops.second->contains(mode);
+inline bool is_mode(const opmodes_t& modes, am mode) {
+    return modes.first->contains(mode) || modes.second->contains(mode);
 }
 
 inline bool get_opcode(const opmodes_t& m, am mode, uint8_t& code) {

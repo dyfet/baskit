@@ -110,5 +110,11 @@ inline cpuspec_t ext6801{
     {"pshx", {{am::implied, 0x3C}}},
     {"pulx", {{am::implied, 0x38}}}
 };
+
+inline variant_t variants{
+    {"6800", &no_opcodes},
+    {"6801", &ext6801},
+    {"6803", &ext6801},
+};
 }
 

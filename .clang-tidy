@@ -57,6 +57,7 @@ Checks: >
   -cppcoreguidelines-pro-type-cstyle-cast,
   -readability-trailing-comma,
   -misc-const-correctness,
+  -cppcoreguidelines-avoid-do-while,
   -cppcoreguidelines-noexcept-move-operations
 WarningsAsErrors: ''
 HeaderFilterRegex: ''

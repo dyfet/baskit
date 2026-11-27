@@ -7,6 +7,18 @@
 #include <iomanip>
 
 namespace local {
+constexpr bool is_symbol(const char ch) {
+    if (isalnum(ch)) return true;
+    if (ch == '_') return true;
+    return false;
+}
+
+constexpr bool is_leadsym(const char ch) {
+    if (isalpha(ch)) return true;
+    if (ch == '_') return true;
+    return false;
+}
+
 class symbol final {
 public:
     static constexpr const uint32_t undefined = 0xffffffffU;
@@ -40,7 +52,7 @@ public:
         return true;
     }
 
-    static void listing(std::ostream file, bool exports = false, unsigned width = 4) {
+    static void listing(std::ostream& file, bool exports = false, unsigned width = 4) {
         for (const auto sym : symbols) {
             if (!sym.second.address_ && !exports) continue;
             if (exports && !sym.second.publish_) continue;
@@ -54,15 +66,17 @@ public:
         }
     }
 
-    static uint32_t get(std::string_view name) {
+    static bool get(std::string_view name, uint32_t& out) {
         if (name.size() > 1 && name[1] == ':') name.remove_prefix(2);
+        out = undefined;
         size_t pos = 0;
-        while (pos < name.size() && isalnum(name[pos]))
+        while (pos < name.size() && is_symbol(name[pos]))
             ++pos;
         if (pos < name.size()) name.remove_suffix(name.size() - pos);
         auto it = symbols.find(name);
-        if (it == symbols.end()) return undefined;
-        return it->second.value_;
+        if (it == symbols.end()) return false;
+        out = it->second.value_;
+        return true;
     }
 
 private:

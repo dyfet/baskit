@@ -12,6 +12,8 @@ inline sizespec_t sizes{
     {am::implied, 1},
     {am::immediate, 2},
     {am::direct, 3},
+    {am::indexed_x, 3},
+    {am::indexed_y, 3},
     {am::relative, 2},
     {am::zeropage, 2},
     {am::zeropage_x, 2},
@@ -217,7 +219,7 @@ inline cpuspec_t generic{
     {"tya", {{am::implied,0x98}}}
 };
 
-inline cpuspec_t undocumented6502{
+inline cpuspec_t undocumented{
 
     {"ahx", {
         {am::indexed_y,  0x9F},
@@ -404,5 +406,12 @@ inline cpuspec_t wdc{
     {"inc", {{am::accumulator, 0x1A}}},
     {"dec", {{am::accumulator, 0x3A}}},
     {"jmp", {{am::indirect_abs_x, 0x7C}}}
+};
+
+inline variant_t variants{
+    {"6502", &no_opcodes},
+    {"undocumented", &undocumented},
+    {"65c02", &cmos},
+    {"wfc6502", &wdc},
 };
 } // namespace cpu6502
