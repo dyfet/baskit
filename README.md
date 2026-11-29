@@ -1,4 +1,4 @@
-# About Microbe
+# About BASKIT
 
 The Bayonne ASsembly KIT (BASKIT) is an experiment in designing a truly modern
 assembler for classic CPU architectures, starting with the 6502 and 5800. It is
