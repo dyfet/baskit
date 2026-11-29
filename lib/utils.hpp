@@ -309,7 +309,7 @@ inline size_t image_hex(std::ostream& out, int width = 4) {
 
     out << std::hex << std::setfill('0');
     for (const auto& item : lines) {
-        if (item->code.empty()) continue;
+        if (item->code.empty() || item->imported) continue;
         if (addr == symbol::undefined) addr = item->addr;
         if (item->addr > addr && pos) {
             out << std::endl;
@@ -336,7 +336,7 @@ inline size_t image_out(std::ostream& out) {
     const char empty{0};
     size_t count{0};
     for (const auto& item : lines) {
-        if (item->code.empty()) continue;
+        if (item->code.empty() || item->imported) continue;
         if (addr == symbol::undefined) addr = item->addr;
         while (item->addr > addr) {
             out.write(&empty, 1);

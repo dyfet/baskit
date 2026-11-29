@@ -11,12 +11,17 @@
 #include <stack>
 
 namespace local {
+
+inline std::list<std::string> filenames;
+
 class source {
 public:
     source() = delete;
     source(const source&) = delete;
-    source(const std::string& filename, std::ifstream&& file) : path_(std::make_shared<std::string>(filename)),
-                                                                file_(std::move(file)) {}
+
+    source(const std::string& filename, std::ifstream&& file, bool imported = false) : path_(std::make_shared<std::string>(filename)),
+                                                                                       file_(std::move(file)),
+                                                                                       imports_(imported) { filenames.emplace_back(filename); }
 
     auto path() const { return path_; }
     auto count() const { return count_; }
@@ -25,16 +30,21 @@ public:
 private:
     std::ifstream file_;
     text_t path_;
+    bool imports_{false};
     unsigned count_{0};
 
     friend void compile(const std::string& path);
+    friend void preproc(const line_t& line);
 };
 
 inline std::stack<source> files;
 inline bool verbose = false;
+inline bool importing = false;
 
 enum class pp {
     INCLUDE,
+    IMPORT,
+    INSERT, // embed resource,
     NOTE,
 };
 
@@ -43,6 +53,7 @@ using preops_t = std::unordered_map<std::string, pp, string_hash, std::equal_to<
 inline preops_t preops{
 {".include", pp::INCLUDE},
 {".inc", pp::INCLUDE},
+{".import", pp::IMPORT},
 {".note", pp::NOTE},
 {".notice", pp::NOTE},
 };
@@ -61,6 +72,7 @@ inline void preproc(const line_t& line) {
         if (!verbose) break;
         std::cout << "notice: " << line->data << std::endl;
         break;
+    case pp::IMPORT:
     case pp::INCLUDE: {
         auto view = line->data;
         if (view.empty()) fatal(*line->file, line->lnum, line->offset(line->opcode), "include missing");
@@ -70,12 +82,17 @@ inline void preproc(const line_t& line) {
             view.remove_suffix(1);
         }
 
+        // import / include only once to avoid dups
+        for (const auto& filename : filenames) {
+            if (filename == view) return;
+        }
+
         auto path = std::string(view);
         auto file = std::ifstream(path);
         if (!file.is_open())
             fatal(*line->file, line->lnum, line->offset(line->data),
             "include failed: " + path);
-        files.emplace(path, std::move(file));
+        files.emplace(path, std::move(file), it->second == pp::IMPORT);
     }
     default:
         break;
@@ -92,6 +109,7 @@ inline void compile(const std::string& path) {
         std::string text;
         if (!std::getline(top.file_, text)) {
             files.pop();
+            if (!files.empty()) importing = files.top().imports_;
             continue;
         }
         ++top.count_;
@@ -121,6 +139,7 @@ inline void compile(const std::string& path) {
         auto lp = std::make_shared<line>();
         lp->file = top.path_;
         lp->lnum = top.count_;
+        lp->imported = top.imports_;
         lp->parse(text);
         if (lp->opcode.empty()) {
             warn(*lp->file, lp->lnum, 0, "no opcode");

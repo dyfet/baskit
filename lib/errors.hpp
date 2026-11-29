@@ -15,7 +15,7 @@ inline void fatal(const std::string& from, unsigned line, unsigned pos, const st
 }
 
 inline void warn(const std::string& from, unsigned line, unsigned pos, const std::string& text) {
-    std::string err = from + ":" + std::to_string(line) + ":" + std::to_string(pos) + ": fatal error:" + text;
+    std::string err = from + ":" + std::to_string(line) + ":" + std::to_string(pos) + ": warning:" + text;
     if (!warnings) throw error(err);
     std::cerr << err << std::endl;
 }

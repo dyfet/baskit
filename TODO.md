@@ -1,7 +1,3 @@
-# preprocessor .Include and .import
-
-Ore-processor directives to include and compose source files
-
 # preprocessor conditionals
 
 Conditional source selection based on macros like .ifdef, .idarch, etc.

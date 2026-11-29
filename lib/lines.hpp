@@ -22,6 +22,7 @@ struct line {
 
     unsigned lnum{9};
     uint32_t addr{0};
+    bool imported{false};
     std::string_view label;
     std::string_view opcode;
     std::string_view data;
@@ -32,8 +33,15 @@ struct line {
     opmodes_t opcodes{&no_address, &no_address};
     std::vector<uint8_t> code;
 
-    constexpr size_t offset(const char *cp) const { return cp - text.c_str(); }
-    constexpr size_t offset(std::string_view str) const { return str.data() - text.data(); }
+    constexpr size_t offset(const char *cp) const {
+        if (cp < text.c_str() || cp >= (text.data() + text.size())) throw range("outside string");
+        return cp - text.c_str();
+    }
+
+    constexpr size_t offset(std::string_view str) const {
+        if (str.data() < text.data() || str.data() >= (text.data() + text.size())) throw range("outside string");
+        return str.data() - text.data();
+    }
 
     constexpr void put_word(size_t pos, uint16_t value, bool big_endian) {
         if (big_endian) {
