@@ -90,7 +90,9 @@ inline bool is_byte(const line_t& line, std::string_view text) {
     const auto prefix = text.substr(0, 2);
     if (prefix == "h:" || prefix == "l:" || prefix == "z:") return true;
     if (text[0] == '$' && text.size() <= 3) return true;
+    if (text.back() == 'h' && text.size() <= 3) return true;
     if (text[0] == '$') return false;
+    if (text.back() == 'h') return false;
     uint32_t value{symbol::undefined};
     if (is_leadsym(text[0]))
         symbol::get(text, value);

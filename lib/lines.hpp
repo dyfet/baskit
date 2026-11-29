@@ -95,8 +95,9 @@ inline uint32_t get_value(const line_t& line, std::string_view& text, uint32_t m
     uint32_t value = 0;
     const char *cp = text.data();
     auto size = text.size();
-    if (*cp == '$') {
-        ++cp;
+    if (*cp == '$' || text.back() == 'h') {
+        if (*cp == '$') ++cp;
+        if (text.back() == 'h') --size;
         --size;
         if (!size) fatal(*line->file, line->lnum, line->offset(text), "missing hex: value");
         while (size--) {

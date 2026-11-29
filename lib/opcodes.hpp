@@ -9,6 +9,18 @@
 namespace local {
 enum class am {
     implied,
+    address,
+    procedure,
+
+    reg, // R0-RF encoded in opcode
+    immediate8,
+    immediate16,
+
+    short_branch,
+    long_branch,
+
+    io_port,
+
     immediate,
     direct,
     extended,
