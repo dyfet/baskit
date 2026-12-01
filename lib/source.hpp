@@ -46,6 +46,7 @@ enum class pp {
     IMPORT,
     INSERT, // embed resource,
     NOTE,
+    ASSERT,
 };
 
 using preops_t = std::unordered_map<std::string, pp, string_hash, std::equal_to<>>;
@@ -56,6 +57,7 @@ inline preops_t preops{
 {".import", pp::IMPORT},
 {".note", pp::NOTE},
 {".notice", pp::NOTE},
+{".assert", pp::ASSERT},
 };
 
 inline void preproc(const line_t& line) {
@@ -93,6 +95,18 @@ inline void preproc(const line_t& line) {
             fatal(*line->file, line->lnum, line->offset(line->data),
             "include failed: " + path);
         files.emplace(path, std::move(file), it->second == pp::IMPORT);
+    }
+    case pp::ASSERT: {
+        if (line->data.empty())
+            fatal(*line->file, line->lnum, line->offset(line->data),
+            "assertion missing");
+        auto match = get_value(line, line->data);
+        auto value = pc;
+        if (!line->label.empty()) symbol::get(line->label, value);
+        if (value != match)
+            fatal(*line->file, line->lnum, line->offset(line->data),
+            "assert faiked: " + std::to_string(value));
+        break;
     }
     default:
         break;
