@@ -95,6 +95,7 @@ inline void preproc(const line_t& line) {
             fatal(*line->file, line->lnum, line->offset(line->data),
             "include failed: " + path);
         files.emplace(path, std::move(file), it->second == pp::IMPORT);
+        break;
     }
     case pp::ASSERT: {
         if (line->data.empty())

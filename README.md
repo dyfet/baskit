@@ -46,6 +46,15 @@ mci -c
 You can then use **mci** to manage all builds from the shell rather than cmake
 and make / ninja. This is how I manage my project builds locally.
 
+## Dependencies
+
+BASKIT only requires a C++20 compiler, the C++ std library and cmake to build.
+It has no other library dependencies. BASKIT can be built on any posix platform
+such as Linux, BSD, etc, as well as on Microsoft Windows using MinGW / MSYS2.
+or Linux hosted MinGW cross compilers. It may even build with MSVC, though I
+do not know. BASKIT has modern error message reporting and can be used either
+stand-alone on in the shell, in make files, or from IDEs such as Visual Code.
+
 ## Distributions
 
 Distributions of this package will be provided as detached source tarballs made

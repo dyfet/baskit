@@ -55,18 +55,11 @@ inline uint32_t eval(const line_t& line, std::string_view text) {
         "no eval value");
     }
 
-    auto pos = text.size();
-    auto add = text.find('+');
-    auto sub = text.find('+');
+    auto pos = text.find_first_of("+-&|");
     uint32_t value = symbol::undefined;
-    if (add == std::string_view::npos) add = 0;
-    if (sub == std::string_view::npos) sub = 0;
-    if (add > sub) sub = 0;
-    if (sub > add) add = 0;
-    if (add) pos = add - 1;
-    if (sub) pos = sub - 1;
+    if (pos == std::string_view::npos) pos = text.size();
 
-    auto id = text.substr(0, ++pos);
+    auto id = text.substr(0, pos);
     if (is_leadsym(id[0])) {
         if (!symbol::get(id, value)) {
             fatal(*line->file, line->lnum, line->offset(text),
@@ -76,10 +69,25 @@ inline uint32_t eval(const line_t& line, std::string_view text) {
         value = get_value(line, id);
     }
 
-    if (add)
-        value += eval(line, text.substr(++add));
-    else if (sub)
-        value -= eval(line, text.substr(++sub));
+    if (pos < text.size())
+        switch (text[pos]) {
+        case '+':
+            value += eval(line, text.substr(++pos));
+            break;
+        case '-':
+            value -= eval(line, text.substr(++pos));
+            break;
+        case '&':
+            value &= eval(line, text.substr(++pos));
+            break;
+        case '|':
+            value &= eval(line, text.substr(++pos));
+            break;
+        default:
+            fatal(*line->file, line->lnum, line->offset(text) + pos,
+            "unknown operatopr");
+            ;
+        }
     if (text.starts_with("h:")) return value / 256;
     if (text.starts_with("l:") || text.starts_with("z:")) return value & 0xffU;
     return value;

@@ -9,6 +9,7 @@
 namespace local {
 
 inline bool warnings = true;
+inline unsigned warned = 0;
 
 inline void fatal(const std::string& from, unsigned line, unsigned pos, const std::string& text) {
     throw error(from + ":" + std::to_string(line) + ":" + std::to_string(pos) + ": fatal error:" + text);
@@ -17,6 +18,7 @@ inline void fatal(const std::string& from, unsigned line, unsigned pos, const st
 inline void warn(const std::string& from, unsigned line, unsigned pos, const std::string& text) {
     std::string err = from + ":" + std::to_string(line) + ":" + std::to_string(pos) + ": warning:" + text;
     if (!warnings) throw error(err);
+    ++warned;
     std::cerr << err << std::endl;
 }
 } // namespace local

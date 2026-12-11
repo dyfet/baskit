@@ -8,9 +8,14 @@
 #include <utility>
 #include <cstdint>
 #include <cstddef>
+#include <version>
 
 #ifdef __cpp_concepts
 #include <concepts>
+#endif
+
+#if defined(__cpp_lib_expected) && __cpp_lib_expected >= 202202L
+#include <expected>
 #endif
 
 #if defined(__EXCEPTIONS) || defined(_CPPUNWIND)

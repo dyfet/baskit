@@ -10,6 +10,8 @@ namespace {
 using namespace local;
 
 bool opt_exports = false;
+bool opt_output = true;
+;
 bool opt_debug = false;
 bool opt_hex = false;
 std::string listfile, symfile;
@@ -99,7 +101,7 @@ void pass2(line_t& line) {
     auto value = eval(line, line->expr);
     if (line->code.size() == 2 && line->mode != am::relative && value > 0xffU)
         fatal(*line->file, line->lnum, line->offset(line->expr),
-        "bute overflow for expression: " + std::string(line->data));
+        "byte overflow for expression: " + std::string(line->data));
 
     if (line->mode == am::relative) {
         long branch = long(value) - line->addr - 2;
@@ -133,7 +135,7 @@ int main(int argc, char *argv[]) {
     himem = 0xffff;
     max_addr = 0xffff;
     max_data = 0xff;
-    for (int opt; (opt = getopt(argc, argv, "hdwvl:o:a:s:E")) != -1;) {
+    for (int opt; (opt = getopt(argc, argv, "nhdwvl:o:a:s:E")) != -1;) {
         switch (opt) {
         case 'h':
             opt_hex = true;
@@ -157,6 +159,9 @@ int main(int argc, char *argv[]) {
             break;
         case 'w':
             warnings = false;
+            break;
+        case 'n':
+            opt_output = false;
             break;
         case 'v':
             verbose = true;
@@ -187,15 +192,20 @@ int main(int argc, char *argv[]) {
             if (opt_debug)
                 std::cout << std::hex << std::setw(4) << std::setfill('0') << line->addr << " " << std::setw(4) << line->code.size() << " " << line->opcode << " " << line->data << std::dec << std::endl;
         }
+
         if (verbose) std::cout << "code: " << count << " bytew" << std::endl;
         for (auto& line : lines) {
             pass2(line);
         }
+
         if (!symfile.empty()) {
             auto syms = std::ofstream(symfile);
             if (!syms.is_open()) throw error("cannot open symfile: " + symfile);
             symbol::listing(syms, opt_exports, 4);
         }
+
+        if (!opt_output && warned) return 1;
+        if (!opt_output) return 0;
         if (!outname.empty()) {
             auto out = std::ofstream(outname);
             if (!out.is_open()) throw error("cannot open output: " + outname);
