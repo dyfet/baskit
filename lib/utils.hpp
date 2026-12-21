@@ -55,7 +55,7 @@ inline uint32_t eval(const line_t& line, std::string_view text) {
         "no eval value");
     }
 
-    auto pos = text.find_first_of("+-&|");
+    auto pos = text.find_first_of("+-&|/");
     uint32_t value = symbol::undefined;
     if (pos == std::string_view::npos) pos = text.size();
 
@@ -82,6 +82,9 @@ inline uint32_t eval(const line_t& line, std::string_view text) {
             break;
         case '|':
             value &= eval(line, text.substr(++pos));
+            break;
+        case '/':
+            value &= ~eval(line, text.substr(++pos));
             break;
         default:
             fatal(*line->file, line->lnum, line->offset(text) + pos,

@@ -165,7 +165,7 @@ int main(int argc, char *argv[]) {
                 break;
             default:
             usage:
-                std::cerr << "usage: as68 [options] source" << std::endl;
+                std::cerr << "usage: as18 [options] source" << std::endl;
                 return -1;
             }
         }
