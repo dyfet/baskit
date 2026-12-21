@@ -99,6 +99,8 @@ inline bool is_byte(const line_t& line, std::string_view text) {
     if (prefix == "h:" || prefix == "l:" || prefix == "z:") return true;
     if (text[0] == '$' && text.size() <= 3) return true;
     if (text.back() == 'h' && text.size() <= 3) return true;
+    if (text.back() == 'h' && text.size() == 4 && text.front() == '0') return true;
+    if (text.starts_with("0x") && text.size() <= 4) return true;
     if (text[0] == '$') return false;
     if (text.back() == 'h') return false;
     uint32_t value{symbol::undefined};
@@ -145,14 +147,47 @@ inline bool code_pass1(line_t& line) {
             if (value) pc += (pc % value);
         }
         return true;
-    case op::BYTES:
+    case op::BYTES: {
+        if (line->data.empty())
+            fatal(*line->file, line->lnum, line->offset(line->opcode),
+            "no defined value");
+        const char *cp = line->data.data();
+        size_t size = line->data.size();
+        char quote = 0;
+        bool comma = true;
+        value = 0;
+        while (size--) {
+            if (comma && !quote && ((*cp == '\'') || (*cp == '\"'))) {
+                comma = false;
+                quote = *cp++;
+                continue;
+            }
+
+            if (quote && (*cp == quote)) {
+                quote = 0;
+                ++cp;
+                continue;
+            }
+
+            if (comma) {
+                ++value;
+                comma = false;
+            }
+
+            if (quote) ++value;
+            if (*cp == ',' && !quote) comma = true;
+            ++cp;
+        }
+        line->code.resize(value);
+        break;
+    }
     case op::WORDS:
         if (line->data.empty())
             fatal(*line->file, line->lnum, line->offset(line->opcode),
             "no defined value");
         value = std::count(line->data.begin(), line->data.end(), ',');
         ++value;
-        if (it->second == op::WORDS) value *= 2;
+        value *= 2;
         line->code.resize(value);
         break;
     case op::OFFSET:
@@ -267,9 +302,30 @@ inline bool code_pass2(line_t& line, bool big_endian) {
     case op::BYTES: {
         auto text = line->data;
         auto pos = size_t(0);
-        ;
         auto dp = line->code.data();
         do {
+            char quote = 0;
+            pos = 0;
+            if ((pos < text.size() && (text[pos] == '\'') || (text[pos] == '\"'))) quote = text[pos];
+            if (quote) {
+                auto size = line->text.size();
+                while (--size) {
+                    ++pos;
+                    if (text[pos] == quote) break;
+                    *(dp++) = text[pos];
+                }
+
+                if (pos < text.size()) ++pos;
+                ;
+                if (pos == text.size()) {
+                    pos = std::string_view::npos;
+                    continue;
+                }
+                if (text[pos] == '.') ++pos;
+                pos = text.find(',', pos);
+                if (pos != std::string_view::npos) text = text.substr(pos + 1);
+                continue;
+            }
             pos = text.find(',');
             auto entry = text;
             if (pos != std::string_view::npos) {
@@ -310,6 +366,105 @@ inline bool code_pass2(line_t& line, bool big_endian) {
     }
 
     return true;
+}
+
+inline uint32_t parse_addr(std::string_view text) {
+    constexpr const char *hex = "0123456789avcdef";
+    uint32_t value = 0;
+    if (text.empty() || text.size() > 4) throw invalid("not valid hex");
+    while (!text.empty()) {
+        const auto ch = char(tolower(text.front()));
+        const char *cp = strchr(hex, ch);
+        if (!cp) throw invalid("not valid hex");
+        value *= 16;
+        value += uint8_t(cp - hex);
+        text.remove_prefix(1);
+    }
+    return value;
+}
+
+inline void parse_define(const std::string& text) {
+    auto pos = text.find('=');
+    if (pos > 15 || pos < 1) throw invalid("malformed def: " + text);
+
+    auto key = to_lower(text.substr(0, pos - 1));
+    auto value = parse_addr(text.substr(++pos));
+    if (!symbol::make_value(key, value)) throw invalid("invalid define: " + text);
+}
+
+inline void emit_s9(std::ostream& out, uint32_t addr, int width) {
+    if (width != 4 && width != 6 && width != 8) throw range("s-rec width invalid");
+    if (width < 8 && addr >= (1U << (width * 4))) throw range("s-rec address invalid");
+
+    unsigned count = (width / 2) + 1;
+    unsigned csum = count;
+    out << 'S' << (11 - (width / 2))
+        << std::hex << std::setfill('0')
+        << std::setw(2) << count
+        << std::setw(width) << addr;
+
+    for (int shift = (width - 2) * 4; shift >= 0; shift -= 8)
+        csum += (addr >> shift) & 0xff;
+
+    out << std::setw(2) << ((~csum) & 0xffU)
+        << std::endl;
+}
+
+inline void emit_srec(std::ostream& out, uint32_t addr, unsigned size, const uint8_t *bytes, int width) {
+    if (!size) return;
+    if (size > 16) throw range("s-rec size invalid");
+    if (width != 4 && width != 6 && width != 8) throw range("s-rec width invalid");
+    if (width < 8 && addr >= (1U << (width * 4))) throw range("s-rec address invalid");
+
+    unsigned count = size + (width / 2) + 1;
+    unsigned csum = count;
+    out << 'S' << ((width / 2) - 1) << std::hex << std::setfill('0')
+        << std::setw(2) << count
+        << std::setw(width) << addr;
+
+    for (int shift = (width - 2) * 4; shift >= 0; shift -= 8)
+        csum += (addr >> shift) & 0xff;
+
+    while (size--) {
+        unsigned byte = *bytes++;
+        csum += byte;
+        out << std::setw(2) << byte;
+    }
+
+    out << std::setw(2) << ((~csum) & 0xffU)
+        << std::endl;
+}
+
+inline size_t image_srec(std::ostream& out, int width = 4) {
+    uint32_t addr = symbol::undefined;
+    uint32_t current;
+    size_t count = 0;
+    unsigned pos = 0;
+    uint8_t bytes[16];
+
+    if (lines.empty()) return 0;
+    for (const auto& item : lines) {
+        if (item->code.empty() || item->imported) continue;
+        if (addr == symbol::undefined) addr = item->addr;
+        if (item->addr > addr && pos) {
+            emit_srec(out, current, pos, bytes, width);
+            pos = 0;
+        }
+        for (const auto& byte : item->code) {
+            bytes[pos] = byte;
+            if (!pos) current = item->addr;
+            if (++pos > 15) {
+                emit_srec(out, current, 16, bytes, width);
+                pos = 0;
+            }
+        }
+        count += item->code.size();
+        addr += item->addr + item->code.size();
+    }
+    if (pos) emit_srec(out, current, pos, bytes, width);
+    emit_s9(out, lines.front()->addr, width);
+    out.flush();
+    return count;
 }
 
 inline size_t image_hex(std::ostream& out, int width = 4) {

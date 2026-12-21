@@ -13,6 +13,7 @@ bool opt_exports = false;
 bool opt_output = true;
 ;
 bool opt_debug = false;
+bool opt_srec = false;
 bool opt_hex = false;
 std::string listfile, symfile;
 std::string outname("a.bin");
@@ -30,6 +31,12 @@ am parse_line(line_t& line) {
         if (!is_byte(line, line->expr)) return am::invalid;
         return am::immediate;
     }
+
+    if (prefix == '\'' && line->data.back() == '\'' && line->data.size() == 3)
+        return am::immediate;
+
+    if (prefix == '\"' && line->data.back() == '\"' && line->data.size() == 3)
+        return am::immediate;
 
     if (prefix == '(' && line->data.ends_with(",x)")) {
         line->expr.remove_prefix(1);
@@ -130,57 +137,70 @@ int main(int argc, char *argv[]) {
     using namespace local;
     using namespace cpu6502;
 
-    uint32_t count = 0;
-    pc = 0x0200;
-    himem = 0xffff;
-    max_addr = 0xffff;
-    max_data = 0xff;
-    for (int opt; (opt = getopt(argc, argv, "nhdwvl:o:a:s:E")) != -1;) {
-        switch (opt) {
-        case 'h':
-            opt_hex = true;
-            break;
-        case 'd':
-            opt_debug = true;
-            break;
-        case 's':
-            symfile = optarg;
-            break;
-        case 'E':
-            opt_exports = true;
-            break;
-        case 'a':
-            arch = optarg;
-            if (!variants.contains(arch)) {
-                std::cerr << "fatal: unknown arch: " << arch << std::endl;
+    try {
+        uint32_t count = 0;
+        pc = 0x0200;
+        himem = 0xffff;
+        max_addr = 0xffff;
+        max_data = 0xff;
+        for (int opt; (opt = getopt(argc, argv, "nhdswvl:o:a:m:D:B:H:e")) != -1;) {
+            switch (opt) {
+            case 'D':
+                parse_define(optarg);
+                break;
+            case 'B':
+                pc = parse_addr(optarg);
+                break;
+            case 'H':
+                himem = parse_addr(optarg);
+                break;
+            case 's':
+                opt_srec = true;
+                break;
+            case 'h':
+                opt_hex = true;
+                break;
+            case 'd':
+                opt_debug = true;
+                break;
+            case 'm':
+                symfile = optarg;
+                break;
+            case 'e':
+                opt_exports = true;
+                break;
+            case 'a':
+                arch = optarg;
+                if (!variants.contains(arch)) {
+                    std::cerr << "fatal: unknown arch: " << arch << std::endl;
+                    return -1;
+                }
+                extras = variants[arch];
+                break;
+            case 'w':
+                warnings = false;
+                break;
+            case 'n':
+                opt_output = false;
+                break;
+            case 'v':
+                verbose = true;
+                break;
+            case 'l':
+                listfile = optarg;
+                break;
+            case 'o':
+                outname = optarg;
+                break;
+            default:
+            usage:
+                std::cerr << "usage: as65 [options] source" << std::endl;
                 return -1;
             }
-            extras = variants[arch];
-            break;
-        case 'w':
-            warnings = false;
-            break;
-        case 'n':
-            opt_output = false;
-            break;
-        case 'v':
-            verbose = true;
-            break;
-        case 'l':
-            listfile = optarg;
-            break;
-        case 'o':
-            outname = optarg;
-            break;
-        default:
-        usage:
-            std::cerr << "usage: as65 [options] source" << std::endl;
-            return -1;
         }
-    }
 
-    if (argc == optind) goto usage;
-    try {
+        if (argc == optind) goto usage;
+        if (himem <= pc) throw range("invalid himem");
         while (optind < argc)
             compile(argv[optind++]);
         if (verbose) std::cout << "loaded: " << lines.size() << " lines" << std::endl;
@@ -211,7 +231,9 @@ int main(int argc, char *argv[]) {
             if (!out.is_open()) throw error("cannot open output: " + outname);
 
             uint32_t wrote;
-            if (opt_hex)
+            if (opt_srec)
+                wrote = image_srec(out, 4);
+            else if (opt_hex)
                 wrote = image_hex(out, 4);
             else
                 wrote = image_out(out);

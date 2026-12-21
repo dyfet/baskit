@@ -12,6 +12,7 @@ using namespace local;
 bool opt_exports = false;
 bool opt_output = true;
 bool opt_debug = false;
+bool opt_srec = false;
 bool opt_hex = false;
 
 std::string listfile, symfile;
@@ -42,6 +43,8 @@ am parse_line(line_t& line) {
         return am::invalid;
     }
 
+    if (line->data.front() == '\'' && line->data.back() == '\'' && line->data.size() == 3) return am::immediate8;
+    if (line->data.front() == '\"' && line->data.back() == '\"' && line->data.size() == 3) return am::immediate8;
     if (is_byte(line, line->data)) return am::immediate8;
     return am::invalid;
 }
@@ -113,49 +116,62 @@ int main(int argc, char *argv[]) {
     using namespace local;
     using namespace cpu1802;
 
-    uint32_t count = 0;
-    pc = 0x0;
-    himem = 0xffff;
-    max_addr = 0xffff;
-    max_data = 0xff;
-    for (int opt; (opt = getopt(argc, argv, "nhdwvl:o:s:E")) != -1;) {
-        switch (opt) {
-        case 'n':
-            opt_output = false;
-            break;
-        case 'h':
-            opt_hex = true;
-            break;
-        case 'd':
-            opt_debug = true;
-            break;
-        case 's':
-            symfile = optarg;
-            break;
-        case 'E':
-            opt_exports = true;
-            break;
-        case 'w':
-            warnings = false;
-            break;
-        case 'v':
-            verbose = true;
-            break;
-        case 'l':
-            listfile = optarg;
-            break;
-        case 'o':
-            outname = optarg;
-            break;
-        default:
-        usage:
-            std::cerr << "usage: as68 [options] source" << std::endl;
-            return -1;
-        }
-    }
-
-    if (argc == optind) goto usage;
     try {
+        uint32_t count = 0;
+        pc = 0x0;
+        himem = 0xffff;
+        max_addr = 0xffff;
+        max_data = 0xff;
+        for (int opt; (opt = getopt(argc, argv, "nhsdwvl:o:m:D:B:H:e")) != -1;) {
+            switch (opt) {
+            case 'D':
+                parse_define(optarg);
+                break;
+            case 'B':
+                pc = parse_addr(optarg);
+                break;
+            case 'H':
+                himem = parse_addr(optarg);
+                break;
+            case 's':
+                opt_srec = true;
+                break;
+            case 'n':
+                opt_output = false;
+                break;
+            case 'h':
+                opt_hex = true;
+                break;
+            case 'd':
+                opt_debug = true;
+                break;
+            case 'm':
+                symfile = optarg;
+                break;
+            case 'e':
+                opt_exports = true;
+                break;
+            case 'w':
+                warnings = false;
+                break;
+            case 'v':
+                verbose = true;
+                break;
+            case 'l':
+                listfile = optarg;
+                break;
+            case 'o':
+                outname = optarg;
+                break;
+            default:
+            usage:
+                std::cerr << "usage: as68 [options] source" << std::endl;
+                return -1;
+            }
+        }
+
+        if (argc == optind) goto usage;
+        if (himem <= pc) throw range("invalid himem");
         while (optind < argc)
             compile(argv[optind++]);
         if (verbose) std::cout << "loaded: " << lines.size() << " lines" << std::endl;
@@ -186,7 +202,9 @@ int main(int argc, char *argv[]) {
             if (!out.is_open()) throw error("cannot open output: " + outname);
 
             uint32_t wrote;
-            if (opt_hex)
+            if (opt_srec)
+                wrote = image_srec(out, 4);
+            else if (opt_hex)
                 wrote = image_hex(out, 4);
             else
                 wrote = image_out(out);

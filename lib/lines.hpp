@@ -22,9 +22,10 @@ struct line {
 
     unsigned lnum{9};
     uint32_t addr{0};
+    uint8_t prefix{0};
     bool imported{false};
     std::string_view label;
-    std::string_view opcode;
+    std::string_view opcode, opmode;
     std::string_view data;
     std::string_view expr;
     std::string text;
@@ -95,10 +96,26 @@ inline uint32_t get_value(const line_t& line, std::string_view& text, uint32_t m
     uint32_t value = 0;
     const char *cp = text.data();
     auto size = text.size();
-    if (*cp == '$' || text.back() == 'h') {
-        if (*cp == '$') ++cp;
-        if (text.back() == 'h') --size;
-        --size;
+    if ((*cp == '\'') || (*cp == '\"')) {
+        if (text.back() != *cp || text.size() < 3 || text.size() > 4)
+            fatal(*line->file, line->lnum, line->offset(cp),
+            "malformed chars: " + std::string(text));
+        value = uint8_t(cp[1]);
+        if (text.size() == 4) value = (value * 256) + cp[2];
+    } else if (*cp == '$' || text.starts_with("0x") || text.back() == 'h') {
+        if (text.starts_with("0x")) {
+            cp += 2;
+            size -= 2;
+        } else if (text.back() == 'h') {
+            if ((size > 2) && *cp == '0') {
+                ++cp;
+                --size;
+            }
+            --size;
+        } else {
+            ++cp;
+            --size;
+        }
         if (!size) fatal(*line->file, line->lnum, line->offset(text), "missing hex: value");
         while (size--) {
             const char *dig = strchr(hex, *(cp++));

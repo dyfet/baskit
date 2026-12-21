@@ -65,68 +65,6 @@ constexpr auto to_lower(const S& input) {
     return result;
 }
 
-template <typename S, typename P>
-constexpr auto starts_case(const S& source, const P& prefix) {
-    auto sv_source = to_string_view(source);
-    auto sv_prefix = to_string_view(prefix);
-    using CharT = decltype(sv_source)::value_type;
-    using Traits = std::char_traits<CharT>;
-    using namespace std::views;
-    if (sv_prefix.empty() || sv_source.size() < sv_prefix.size()) return false;
-
-    auto norm = [](CharT c) {
-        auto ic = Traits::to_int_type(c);
-        return Traits::to_char_type(std::tolower(ic));
-    };
-
-    auto head_norm = sv_source.substr(0, sv_prefix.size()) | transform(norm);
-    auto prefix_norm = sv_prefix | transform(norm);
-    return std::ranges::equal(head_norm, prefix_norm);
-}
-
-template <typename S, typename P>
-constexpr auto ends_case(const S& source, const P& suffix) {
-    auto sv_source = to_string_view(source);
-    auto sv_suffix = to_string_view(suffix);
-    using CharT = decltype(sv_source)::value_type;
-    using Traits = std::char_traits<CharT>;
-    using namespace std::views;
-    if (sv_suffix.empty() || sv_source.size() < sv_suffix.size()) return false;
-
-    auto norm = [](CharT c) {
-        auto ic = Traits::to_int_type(c);
-        return Traits::to_char_type(std::tolower(ic));
-    };
-
-    auto tail_norm = sv_source.substr(sv_source.size() - sv_suffix.size()) | transform(norm);
-    auto suffix_norm = sv_suffix | transform(norm);
-    return std::ranges::equal(tail_norm, suffix_norm);
-}
-
-template <typename S, typename P>
-constexpr auto starts_with(const S& source, const P& prefix) {
-    const auto sv_source = to_string_view(source);
-    const auto sv_prefix = to_string_view(prefix);
-    return sv_source.find(sv_prefix) == 0;
-}
-
-template <typename S, typename P>
-constexpr auto ends_with(const S& source, const P& suffix) {
-    const auto sv_source = to_string_view(source);
-    const auto sv_suffix = to_string_view(suffix);
-    if (sv_source.size() < sv_suffix.size()) return false;
-    auto pos = sv_source.rfind(sv_suffix);
-    if (pos > sv_source.size()) return false;
-    return sv_source.substr(pos) == sv_suffix;
-}
-
-template <typename S>
-constexpr auto contains(const S& from, const S& find) {
-    const auto sv_from = to_string_view(from);
-    const auto sv_find = to_string_view(find);
-    return sv_from.find(sv_find) <= sv_from.size();
-}
-
 template <typename S = std::string>
 constexpr auto trim(const S& from, std::string_view sep = " \t\f\v\n\r") {
     auto str = to_string_view(from);

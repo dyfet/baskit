@@ -43,6 +43,7 @@ enum class am {
 using sizespec_t = std::unordered_map<am, size_t>;
 using addrmodes = std::unordered_map<am, uint16_t>;
 using cpuspec_t = std::unordered_map<std::string, addrmodes, string_hash, std::equal_to<>>;
+using modespec_t = std::unordered_map<std::string, uint16_t, string_hash, std::equal_to<>>;
 using opmodes_t = std::pair<const addrmodes *, const addrmodes *>;
 using variant_t = std::unordered_map<std::string, cpuspec_t *>;
 

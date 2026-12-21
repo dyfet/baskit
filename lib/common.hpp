@@ -10,6 +10,10 @@
 #include <cstddef>
 #include <version>
 
+#if __cplusplus < 202002L
+#error C++20 Required
+#endif
+
 #ifdef __cpp_concepts
 #include <concepts>
 #endif
@@ -63,13 +67,11 @@ class init final {
 public:
     using run_t = void (*)();
 
-    constexpr init(const init&) = delete;
-    constexpr init& operator=(const init&) = delete;
-    constexpr explicit init(const run_t start, const run_t stop = {[] {}}) : exit_(stop) {
-        start();
-    }
+    explicit init(const run_t start, const run_t stop = {[] {}}) : exit_(stop) { start(); }
+    init(const init&) = delete;
+    ~init() { exit_(); }
 
-    constexpr ~init() { exit_(); }
+    init& operator=(const init&) = delete;
 
 private:
     const run_t exit_{[] {}};
