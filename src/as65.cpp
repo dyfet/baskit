@@ -84,7 +84,7 @@ void pass1(line_t& line) {
     line->opcodes = get_opcodes(line->opcode, basic, extras);
     if (!is_opcodes(line->opcodes))
         fatal(*line->file, line->lnum, line->offset(line->opcode),
-        "invalid ocode: " + std::string(line->opcode));
+        "invalid opcode: " + std::string(line->opcode));
 
     auto mode = parse_line(line);
     if (mode == am::invalid)

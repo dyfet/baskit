@@ -9,15 +9,15 @@ namespace cpu1802 {
 using namespace local;
 
 inline sizespec_t sizes{
-    {am::implied,      1},
+    {am::implied,       1},
 
-    {am::reg,          1}, // Rx nibble injected into opcode
+    {am::reg,           1}, // Rx nibble injected into opcode
 
-    {am::immediate8,   2}, // ADI n, ANI n,
-    {am::short_branch, 2}, // BR, BZ, BNZ, ...
-    {am::long_branch,  3}, // LBR, LBZ, LBNZ, ...
+    {am::immediate,     2}, // ADI n, ANI n,
+    {am::short_branch,  2}, // BR, BZ, BNZ, ...
+    {am::long_branch,   3}, // LBR, LBZ, LBNZ, ...
 
-    {am::io_port,      1}, // INP n, OUT n
+    {am::io_port,       1}, // INP n, OUT n
 };
 
 inline cpuspec_t cdp1802{
@@ -63,10 +63,10 @@ inline cpuspec_t cdp1802{
     {"mark", {{am::implied,      0x79}}},
     {"req",  {{am::implied,      0x7A}}},
     {"seq",  {{am::implied,      0x7B}}},
-    {"adci", {{am::immediate8,   0x7C}}},
-    {"sdbi", {{am::immediate8,   0x7D}}},
+    {"adci", {{am::immediate,    0x7C}}},
+    {"sdbi", {{am::immediate,    0x7D}}},
     {"shlc", {{am::implied,      0x7E}}},
-    {"smbi", {{am::immediate8,   0x7F}}},
+    {"smbi", {{am::immediate,    0x7F}}},
 
     {"glo",  {{am::reg,          0x80}}},
     {"ghi",  {{am::reg,          0x90}}},
@@ -101,13 +101,13 @@ inline cpuspec_t cdp1802{
     {"sd",   {{am::implied,      0xF5}}},
     {"shr",  {{am::implied,      0xF6}}},
     {"sm",   {{am::implied,      0xF7}}},
-    {"ldi",  {{am::immediate8,   0xF8}}},
-    {"ori",  {{am::immediate8,   0xF9}}},
-    {"ani",  {{am::immediate8,   0xFA}}},
-    {"xri",  {{am::immediate8,   0xFB}}},
-    {"adi",  {{am::immediate8,   0xFC}}},
-    {"sdi",  {{am::immediate8,   0xFD}}},
+    {"ldi",  {{am::immediate,    0xF8}}},
+    {"ori",  {{am::immediate,    0xF9}}},
+    {"ani",  {{am::immediate,    0xFA}}},
+    {"xri",  {{am::immediate,    0xFB}}},
+    {"adi",  {{am::immediate,    0xFC}}},
+    {"sdi",  {{am::immediate,    0xFD}}},
     {"shl",  {{am::implied,      0xFE}}},
-    {"smi",  {{am::immediate8,   0xFF}}}
+    {"smi",  {{am::immediate,    0xFF}}}
 };
 }

@@ -11,7 +11,7 @@ namespace local {
 inline bool warnings = true;
 inline unsigned warned = 0;
 
-inline void fatal(const std::string& from, unsigned line, unsigned pos, const std::string& text) {
+[[noreturn]] inline void fatal(const std::string& from, unsigned line, unsigned pos, const std::string& text) {
     throw error(from + ":" + std::to_string(line) + ":" + std::to_string(pos) + ": fatal error:" + text);
 }
 

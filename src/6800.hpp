@@ -9,12 +9,13 @@ namespace cpu6800 {
 using namespace local;
 
 inline sizespec_t sizes{
-    {am::implied,   1},
-    {am::immediate, 2},
-    {am::direct,    2},
-    {am::relative,  2},
-    {am::indexed,   2},
-    {am::extended,  3}
+    {am::implied,       1},
+    {am::immediate,     2},
+    {am::immediate16,   3},
+    {am::direct,        2},
+    {am::relative,      2},
+    {am::indexed,       2},
+    {am::extended,      3}
 };
 
 inline cpuspec_t generic{
@@ -83,6 +84,7 @@ inline cpuspec_t generic{
         {am::extended,  0x73}
     }},
 
+    {"bsr",  {{am::relative, 0x20}}},
     {"bra",  {{am::relative, 0x20}}},
     {"bcc",  {{am::relative, 0x24}}},
     {"bcs",  {{am::relative, 0x25}}},
@@ -105,6 +107,7 @@ inline cpuspec_t generic{
     }},
 
     {"jsr", {
+        {am::direct,   0x9D},
         {am::indexed,  0xAD},
         {am::extended, 0xBD}
     }},
@@ -236,7 +239,7 @@ inline cpuspec_t generic{
     }},
 
     {"cpx", {
-        {am::immediate, 0x8c},
+        {am::immediate16, 0x8c},
         {am::direct,    0x9c},
         {am::indexed,   0xac},
         {am::extended,  0xbc}
@@ -269,10 +272,17 @@ inline cpuspec_t generic{
     }},
 
     {"ldx", {
-        {am::immediate, 0xCE},
+        {am::immediate16, 0xCE},
         {am::direct,    0xDE},
         {am::indexed,   0xEE},
         {am::extended,  0xFE}
+    }},
+
+    {"lds", {
+        {am::immediate16,   0x8E},
+        {am::direct,        0x9E},
+        {am::indexed,       0xaE},
+        {am::extended,      0xbE}
     }},
 
     {"stx", {

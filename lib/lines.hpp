@@ -22,10 +22,11 @@ struct line {
 
     unsigned lnum{9};
     uint32_t addr{0};
-    uint8_t prefix{0};
+    uint8_t prefix{0}, suffix{0};
     bool imported{false};
     std::string_view label;
-    std::string_view opcode, opmode;
+    std::string_view opcode;
+    std::string_view opmode;
     std::string_view data;
     std::string_view expr;
     std::string text;

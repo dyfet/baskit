@@ -12,16 +12,16 @@ enum class am {
     address,
     procedure,
 
-    reg, // R0-RF encoded in opcode
-    immediate8,
-    immediate16,
+    reg,
+    reg16,
+    io_port,
 
     short_branch,
     long_branch,
 
-    io_port,
-
     immediate,
+    immediate16,
+
     direct,
     extended,
     relative,

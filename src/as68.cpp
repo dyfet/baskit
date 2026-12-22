@@ -32,6 +32,7 @@ am parse_line(line_t& line) {
     line->expr = line->data;
     if (prefix == '#') {
         line->expr.remove_prefix(1);
+        if (is_mode(line->opcodes, am::immediate16)) return am::immediate16;
         return am::immediate;
     }
 
@@ -59,7 +60,7 @@ void pass1(line_t& line) {
     line->opcodes = get_opcodes(line->opcode, basic, extras);
     if (!is_opcodes(line->opcodes))
         fatal(*line->file, line->lnum, line->offset(line->opcode),
-        "invalid ocode: " + std::string(line->opcode));
+        "invalid opcode: " + std::string(line->opcode));
 
     auto mode = parse_line(line);
     if (mode == am::invalid)
