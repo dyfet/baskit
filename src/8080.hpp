@@ -87,6 +87,11 @@ inline cpuspec_t intel{
     {"rrc",  {{am::implied,     0x0f}}},
     {"ral",  {{am::implied,     0x17}}},
     {"rar",  {{am::implied,     0x16}}},
+
+    {"shld", {{am::absolute,    0x22}}},
+    {"sta",  {{am::absolute,    0x32}}},
+    {"stax", {{am::reg,         0x02}}},
+    {"ldax", {{am::reg,         0x0a}}},
 };
 
 inline cpuspec_t zilog{

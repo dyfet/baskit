@@ -28,6 +28,13 @@ uint8_t parse_restart(line_t& line, const std::string_view& rst) {
     "invalid restaart: " + std::string(rst));
 }
 
+uint8_t parse_index(line_t& line, const std::string_view& reg) {
+    if (reg == "b" || reg == "bc" || reg == "(bc)") return 0;
+    if (reg == "d" || reg == "de" || reg == "(de)") return 1;
+    fatal(*line->file, line->lnum, line->offset(reg),
+    "invalid 16 bit register: " + std::string(reg));
+}
+
 uint8_t parse_stack(line_t& line, const std::string_view& reg) {
     if (reg == "b" || reg == "bc") return 0;
     if (reg == "d" || reg == "de") return 1;
@@ -63,19 +70,21 @@ am parse_line(line_t& line) {
     if (line->data.empty()) return am::implied;
 
     auto pos = line->data.find(',');
+    auto opcode = line->opcode;
+    line->expr = line->data;
     if (pos != std::string_view::npos) {
-        if (line->opcode == "mov") {
+        if (opcode == "mov") {
             line->suffix = parse_reg8(line, line->data.substr(0, pos)) << 3;
             line->suffix += parse_reg8(line, line->data.substr(++pos));
             return am::reg;
         }
-        if (line->opcode == "mvi") {
+        if (opcode == "mvi") {
             line->suffix = parse_reg8(line, line->data.substr(0, pos)) << 3;
             line->expr = line->data.substr(++pos);
             return am::immediate;
         }
 
-        if (line->opcode == "lxi") {
+        if (opcode == "lxi") {
             line->suffix = parse_reg16(line, line->data.substr(0, pos)) << 4;
             line->expr = line->data.substr(++pos);
             return am::immediate16;
@@ -88,7 +97,11 @@ am parse_line(line_t& line) {
         return am::restart;
     }
 
-    auto opcode = line->opcode;
+    if (opcode == "stax" || opcode == "ldax") {
+        line->suffix = parse_index(line, line->data) << 4;
+        return am::reg;
+    }
+
     if (opcode == "push" || opcode == "pop") {
         line->suffix = parse_stack(line, line->data) << 4;
         return am::reg;
@@ -110,9 +123,7 @@ am parse_line(line_t& line) {
     }
 
     auto prefix = line->data.front();
-    line->expr = line->data;
     if (opcode == "in" || opcode == "out") return am::io_port;
-
     if (prefix == '\'' && line->data.back() == '\'' && line->data.size() == 3)
         return am::immediate;
 
