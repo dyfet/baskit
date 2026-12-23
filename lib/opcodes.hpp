@@ -14,6 +14,7 @@ enum class am {
 
     reg,
     reg16,
+    restart,
     io_port,
 
     short_branch,
@@ -24,6 +25,7 @@ enum class am {
 
     direct,
     extended,
+    absolute,
     relative,
     zeropage,
     zeropage_x,
